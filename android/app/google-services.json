@@ -1,0 +1,162 @@
+{
+  "project_info": {
+    "project_number": "813476583860",
+    "project_id": "nexserve-5e89b",
+    "storage_bucket": "nexserve-5e89b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:813476583860:android:841dd05d5ff75966a0fae1",
+        "android_client_info": {
+          "package_name": "com.example.fixigoo_admin"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "813476583860-6povl8klaianc61frctnd5rtcepnh10g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDcSOc-avT-fkbBLmIeIf5uHwDWAToNrPc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "813476583860-6povl8klaianc61frctnd5rtcepnh10g.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "813476583860-3d0irc5rsd330nvfud8qm6p2iv4lgsrr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.nexServeAdmin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:813476583860:android:b522c03d60c57ce3a0fae1",
+        "android_client_info": {
+          "package_name": "com.example.nex_serve"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "813476583860-skraree1gackgfd5k3proqpr1lr0sbu8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.nex_serve",
+            "certificate_hash": "e40ae4c0fb29bc5bb74f556f8cf4dc86941be486"
+          }
+        },
+        {
+          "client_id": "813476583860-6povl8klaianc61frctnd5rtcepnh10g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDcSOc-avT-fkbBLmIeIf5uHwDWAToNrPc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "813476583860-6povl8klaianc61frctnd5rtcepnh10g.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "813476583860-3d0irc5rsd330nvfud8qm6p2iv4lgsrr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.nexServeAdmin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:813476583860:android:9d81dfca5a9891e6a0fae1",
+        "android_client_info": {
+          "package_name": "com.example.nex_serve_admin"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "813476583860-6povl8klaianc61frctnd5rtcepnh10g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDcSOc-avT-fkbBLmIeIf5uHwDWAToNrPc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "813476583860-6povl8klaianc61frctnd5rtcepnh10g.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "813476583860-3d0irc5rsd330nvfud8qm6p2iv4lgsrr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.nexServeAdmin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:813476583860:android:1f56e93a960d64a3a0fae1",
+        "android_client_info": {
+          "package_name": "com.example.nex_serve_partner"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "813476583860-6povl8klaianc61frctnd5rtcepnh10g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDcSOc-avT-fkbBLmIeIf5uHwDWAToNrPc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "813476583860-6povl8klaianc61frctnd5rtcepnh10g.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "813476583860-3d0irc5rsd330nvfud8qm6p2iv4lgsrr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.nexServeAdmin"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

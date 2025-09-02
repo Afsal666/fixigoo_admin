@@ -9,9 +9,9 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 });
 
 // Auth controller provider
-final authControllerProvider = StateNotifierProvider<AuthController, AsyncValue<User?>>((ref) {
-  return AuthController(ref.read(authRepositoryProvider));
-});
+  final authControllerProvider = StateNotifierProvider<AuthController, AsyncValue<User?>>((ref) {
+    return AuthController(ref.read(authRepositoryProvider));
+  });
 
 // Convenience providers for common auth states
 final currentUserProvider = Provider<User?>((ref) {

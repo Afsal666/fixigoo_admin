@@ -5,9 +5,23 @@ class ProvidersRepository {
   ProvidersRepository(this._firestoreService);
   final FirestoreService _firestoreService;
 
-  Future<List<ServiceProvider>> getProviders({bool? verified}) async {
-    return await _firestoreService.listProviders(verified: verified);
+  Future<List<ServiceProvider>> getProviders({String? status}) async {
+    return await _firestoreService.listProviders(status: status);
   }
+
+  // Future<List<ServiceProvider>> searchProviders({
+  //   String? name,
+  //   String? phone,
+  //   String? status,
+  // }) async {
+  //   return await _firestoreService.searchProviders(
+  //     name: name,
+  //     phone: phone,
+  //     status: status,
+  //   );
+  // }
+
+
 
   Future<ServiceProvider?> getProviderById(String id) async {
     return await _firestoreService.getProvider(id);

@@ -1,8 +1,11 @@
+import 'package:fixigoo_admin/pages/banners_page.dart';
+import 'package:fixigoo_admin/pages/partners_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
 import '../providers/controller_providers.dart';
 import '../models/admin_models.dart';
+import 'bookings_page.dart';
 import 'categories_page.dart';
 import 'subcategories_page.dart';
 
@@ -26,6 +29,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     NavigationItem(
       title: 'Categories',
       icon: Icons.category,
+
     ),
     NavigationItem(
       title: 'Subcategories',
@@ -258,6 +262,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         return const CategoriesPage();
       case 2:
         return const SubcategoriesPage();
+        case 3:
+        return const ProvidersPage();
+        case 4:
+        return const BannersPage();
+        case 5:
+        return const BookingsPage();
       default:
         return Center(
           child: Column(
@@ -366,7 +376,7 @@ class DashboardHomePage extends ConsumerWidget {
                icon: Icons.pending,
                color: Colors.orange,
                provider: providersControllerProvider,
-               valueExtractor: (providers) => providers.where((p) => p.verified == false).length.toString(),
+               valueExtractor: (providers) => providers.where((p) => p.status == false).length.toString(),
              ),
             _buildStatCard(
               title: 'Total Bookings',

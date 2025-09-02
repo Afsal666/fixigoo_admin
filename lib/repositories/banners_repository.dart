@@ -21,6 +21,8 @@ class BannersRepository {
     await _firestoreService.updateBanner(banner);
   }
 
+
+
   Future<void> deleteBanner(String id) async {
     await _firestoreService.deleteBanner(id);
   }

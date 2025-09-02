@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../repositories/super_category_repository.dart';
 import '../services/firestore_service.dart';
 import '../repositories/categories_repository.dart';
 import '../repositories/subcategories_repository.dart';
@@ -14,6 +15,11 @@ final firestoreServiceProvider = Provider<FirestoreService>((ref) {
 });
 
 // Repository providers
+
+final supercategoriesRepositoryProvider = Provider<SuperCategoriesRepository>((ref) {
+  return SuperCategoriesRepository(ref.read(firestoreServiceProvider));
+});
+
 final categoriesRepositoryProvider = Provider<CategoriesRepository>((ref) {
   return CategoriesRepository(ref.read(firestoreServiceProvider));
 });
@@ -23,7 +29,7 @@ final subcategoriesRepositoryProvider = Provider<SubcategoriesRepository>((ref) 
 });
 
 final providersRepositoryProvider = Provider<ProvidersRepository>((ref) {
-  return ProvidersRepository(ref.read(firestoreServiceProvider));
+  return ProvidersRepository(ref.read(firestoreServiceProvider)); 
 });
 
 final bannersRepositoryProvider = Provider<BannersRepository>((ref) {

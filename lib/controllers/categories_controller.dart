@@ -9,10 +9,10 @@ class CategoriesController extends StateNotifier<AsyncValue<List<Category>>> {
 
   final CategoriesRepository _repository;
 
-  Future<void> loadCategories() async {
+  Future<void> loadCategories({String? superCategoryId}) async {
     state = const AsyncValue.loading();
     try {
-      final categories = await _repository.getCategories();
+      final categories = await _repository.getCategories(superCategoryId: superCategoryId);
       state = AsyncValue.data(categories);
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);

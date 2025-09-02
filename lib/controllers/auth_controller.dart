@@ -10,7 +10,6 @@ class AuthController extends StateNotifier<AsyncValue<User?>> {
   final AuthRepository _repository;
 
   void _initializeAuth() {
-    // Listen to auth state changes
     _repository.currentUser.listen((user) {
       state = AsyncValue.data(user);
     });

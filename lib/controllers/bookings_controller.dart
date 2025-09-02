@@ -9,56 +9,88 @@ class BookingsController extends StateNotifier<AsyncValue<List<Booking>>> {
 
   final BookingsRepository _repository;
 
-  Future<void> loadBookings({String? userId, String? providerId, String? status}) async {
+  /// ✅ Create booking (preferred way)
+  Future<void> createBooking({
+    required String userId,
+    required String providerId,
+    required String serviceId,
+    required String subcategoryId,
+    required String date,
+    required String time,
+    required double amount,
+  }) async {
+    try {
+      final newBooking = await _repository.createBooking(
+        userId: userId,
+        providerId: providerId,
+        serviceId: serviceId,
+        subcategoryId: subcategoryId,
+        date: date,
+        time: time,
+        amount: amount,
+      );
+
+      // append to state without clearing old data
+      state = state.whenData((bookings) => [...bookings, newBooking]);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  /// Get all bookings
+  Future<void> loadBookings({
+    String? userId,
+    String? providerId,
+    String? status,
+    String? paymentStatus,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
     state = const AsyncValue.loading();
     try {
-      final bookings = await _repository.getBookings(userId: userId, providerId: providerId, status: status);
+      final bookings = await _repository.getBookings(
+        userId: userId,
+        providerId: providerId,
+        status: status,
+        paymentStatus: paymentStatus,
+        startDate: startDate,
+        endDate: endDate,
+      );
       state = AsyncValue.data(bookings);
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
     }
   }
 
-  Future<void> addBooking(Booking booking) async {
-    try {
-      final newBooking = await _repository.addBooking(booking);
-      state.whenData((bookings) {
-        state = AsyncValue.data([...bookings, newBooking]);
-      });
-    } catch (error, stackTrace) {
-      state = AsyncValue.error(error, stackTrace);
-    }
-  }
-
+  /// Update booking
   Future<void> updateBooking(Booking booking) async {
     try {
       await _repository.updateBooking(booking);
-      state.whenData((bookings) {
-        final updatedBookings = bookings.map((b) => b.id == booking.id ? booking : b).toList();
-        state = AsyncValue.data(updatedBookings);
+      state = state.whenData((bookings) {
+        final updated = bookings.map((b) => b.id == booking.id ? booking : b).toList();
+        return updated;
       });
-    } catch (error, stackTrace) {
-      state = AsyncValue.error(error, stackTrace);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
     }
   }
 
+  /// Delete booking
   Future<void> deleteBooking(String id) async {
     try {
       await _repository.deleteBooking(id);
-      state.whenData((bookings) {
-        final filteredBookings = bookings.where((b) => b.id != id).toList();
-        state = AsyncValue.data(filteredBookings);
-      });
-    } catch (error, stackTrace) {
-      state = AsyncValue.error(error, stackTrace);
+      state = state.whenData((bookings) => bookings.where((b) => b.id != id).toList());
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
     }
   }
 
+  /// Get booking by ID
   Future<Booking?> getBookingById(String id) async {
     try {
       return await _repository.getBookingById(id);
-    } catch (error, stackTrace) {
-      state = AsyncValue.error(error, stackTrace);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
       return null;
     }
   }

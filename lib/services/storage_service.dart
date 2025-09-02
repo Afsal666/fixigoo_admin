@@ -5,12 +5,16 @@ class StorageService {
   StorageService(this._storage);
   final FirebaseStorage _storage;
 
-  Future<String> uploadBytes({required String path, required Uint8List data, String? contentType}) async {
-    final ref = _storage.ref(path);
-    final metadata = contentType == null ? null : SettableMetadata(contentType: contentType);
-    final task = await ref.putData(data, metadata);
-    return task.ref.getDownloadURL();
+  Future<String> uploadBytes({
+    required String path,
+    required Uint8List data,
+    String contentType = 'image/jpeg',
+  }) async {
+    final ref = FirebaseStorage.instance.ref().child(path);
+    final metadata = SettableMetadata(contentType: contentType);
+    await ref.putData(data, metadata);
+    return await ref.getDownloadURL();
   }
-}
 
+}
 

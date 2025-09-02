@@ -196,7 +196,7 @@ class SubcategoriesPage extends ConsumerWidget {
                   items: categories.map((category) {
                     return DropdownMenuItem(
                       value: category,
-                      child: Text(category.name),
+                      child: Text(category.title),
                     );
                   }).toList(),
                   onChanged: (category) {
@@ -301,11 +301,11 @@ class SubcategoriesPage extends ConsumerWidget {
                         final subcategory = Subcategory(
                           id: '',
                           categoryId: selectedCategory!.id,
-                          name: nameController.text.trim(),
+                          title: nameController.text.trim(),
                           iconUrl: iconUrl,
-                          description: descriptionController.text.trim().isEmpty
-                              ? null
-                              : descriptionController.text.trim(),
+                          categoryName: selectedCategory!.title,
+                          superCategoryId: selectedCategory!.superCategoryId,
+                          superCategoryName: selectedCategory!.superCategoryName,
                         );
 
                         // Save to Firestore
@@ -343,8 +343,8 @@ class SubcategoriesPage extends ConsumerWidget {
   }
 
   Future<void> _showEditDialog(BuildContext context, WidgetRef ref, Subcategory subcategory) async {
-    final nameController = TextEditingController(text: subcategory.name);
-    final descriptionController = TextEditingController(text: subcategory.description ?? '');
+    final nameController = TextEditingController(text: subcategory.title);
+    // final descriptionController = TextEditingController(text: subcategory.description ?? '');
     String? selectedFilePath;
     Uint8List? selectedFileBytes;
     String? selectedFileExtension;
@@ -359,7 +359,11 @@ class SubcategoriesPage extends ConsumerWidget {
     // Find current parent category
     selectedCategory = categories.firstWhere(
       (cat) => cat.id == subcategory.categoryId,
-      orElse: () => categories.isNotEmpty ? categories.first : Category(id: '', name: '', svgIconUrl: null),
+      orElse: () => categories.isNotEmpty ? categories.first : Category(
+          superCategoryId: '',id: '', title: '',
+          iconUrl: null,
+          superCategoryName: ''
+      ),
     );
 
     await showDialog(
@@ -384,15 +388,15 @@ class SubcategoriesPage extends ConsumerWidget {
                 const SizedBox(height: 16),
 
                 // Description Field
-                TextField(
-                  controller: descriptionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Description (Optional)',
-                    hintText: 'Enter description',
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 3,
-                ),
+                // TextField(
+                //   controller: descriptionController,
+                //   decoration: const InputDecoration(
+                //     labelText: 'Description (Optional)',
+                //     hintText: 'Enter description',
+                //     border: OutlineInputBorder(),
+                //   ),
+                //   maxLines: 3,
+                // ),
                 const SizedBox(height: 16),
 
                 // Parent Category Dropdown
@@ -405,7 +409,7 @@ class SubcategoriesPage extends ConsumerWidget {
                   items: categories.map((category) {
                     return DropdownMenuItem(
                       value: category,
-                      child: Text(category.name),
+                      child: Text(category.title),
                     );
                   }).toList(),
                   onChanged: (category) {
@@ -547,13 +551,11 @@ class SubcategoriesPage extends ConsumerWidget {
 
                         // Update subcategory
                         final updatedSubcategory = subcategory.copyWith(
-                          name: nameController.text.trim(),
+                          title: nameController.text.trim(),
                           categoryId: selectedCategory!.id,
                           iconUrl: newIconUrl,
-                          description: descriptionController.text.trim().isEmpty
-                              ? null
-                              : descriptionController.text.trim(),
                         );
+
 
                         // Save to Firestore
                         await ref.read(subcategoriesControllerProvider.notifier).updateSubcategory(updatedSubcategory);
@@ -595,7 +597,7 @@ class SubcategoriesPage extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: const Text('Delete Subcategory'),
         content: Text(
-          'Are you sure you want to delete "${subcategory.name}"? This action cannot be undone.',
+          'Are you sure you want to delete "${subcategory.title}"? This action cannot be undone.',
         ),
         actions: [
           TextButton(
@@ -741,7 +743,7 @@ class _SubcategoryCard extends StatelessWidget {
 
                   // Name
                   Text(
-                    subcategory.name,
+                    subcategory.title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -757,10 +759,10 @@ class _SubcategoryCard extends StatelessWidget {
                     data: (categories) {
                       final parentCategory = categories.firstWhere(
                         (cat) => cat.id == subcategory.categoryId,
-                        orElse: () => Category(id: '', name: 'Unknown Category', svgIconUrl: null),
+                        orElse: () => Category(superCategoryId: '',id: '', title: 'Unknown Category', iconUrl: null, superCategoryName: ''),
                       );
                       return Text(
-                        'Parent: ${parentCategory.name}',
+                        'Parent: ${parentCategory.title}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
@@ -771,17 +773,18 @@ class _SubcategoryCard extends StatelessWidget {
                   ),
 
                   // Description
-                  if (subcategory.description != null && subcategory.description!.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      subcategory.description!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                  // if (subcategory.description != null && subcategory.description!.isNotEmpty) ...[
+                  //   const SizedBox(height: 4),
+                  //   Text(
+                  //     subcategory.description!,
+                  //     style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  //       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  //     ),
+                  //     maxLines: 2,
+                  //     overflow: TextOverflow.ellipsis,
+                  //   ),
+                  // ],
+
                 ],
               ),
             ),

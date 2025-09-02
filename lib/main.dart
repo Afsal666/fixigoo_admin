@@ -1,5 +1,7 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'firebase_options.dart';
 import 'providers/firebase_providers.dart';
 import 'providers/auth_provider.dart';
 import 'pages/login_page.dart';
@@ -7,6 +9,9 @@ import 'pages/dashboard_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const ProviderScope(child: MyApp()));
 }
 
@@ -25,8 +30,12 @@ class MyApp extends ConsumerWidget {
           brightness: Brightness.light,
         ),
         useMaterial3: true,
+
       ),
-      home: firebaseInit.when(
+      debugShowCheckedModeBanner: false,
+      home:
+      // DashboardPage()
+      firebaseInit.when(
         data: (_) => const AuthWrapper(),
         loading: () => const _Splash(message: 'Initializing Firebase...'),
         error: (e, _) => _ErrorScreen(

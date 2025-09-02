@@ -106,6 +106,7 @@ class CategoriesPage extends ConsumerWidget {
 
   Future<void> _showAddDialog(BuildContext context, WidgetRef ref) async {
     final nameController = TextEditingController();
+    final superCategoryName = TextEditingController();
     String? selectedSvgPath;
     Uint8List? selectedSvgBytes;
     bool isUploading = false;
@@ -219,9 +220,11 @@ class CategoriesPage extends ConsumerWidget {
                         
                         // Create category
                         final category = Category(
+                          superCategoryId: '',
                           id: '',
-                          name: nameController.text.trim(),
-                          svgIconUrl: iconUrl,
+                          title: nameController.text.trim(),
+                          iconUrl: iconUrl,
+                          superCategoryName: superCategoryName.text.trim(),
                         );
                         
                         // Save to Firestore
@@ -259,7 +262,7 @@ class CategoriesPage extends ConsumerWidget {
   }
 
   Future<void> _showEditDialog(BuildContext context, WidgetRef ref, Category category) async {
-    final nameController = TextEditingController(text: category.name);
+    final nameController = TextEditingController(text: category.title);
     String? selectedSvgPath;
     Uint8List? selectedSvgBytes;
     bool isUploading = false;
@@ -301,7 +304,7 @@ class CategoriesPage extends ConsumerWidget {
                     const SizedBox(height: 8),
                     
                     // Current icon preview
-                    if (category.svgIconUrl != null) ...[
+                    if (category.iconUrl != null) ...[
                       Text(
                         'Current Icon:',
                         style: Theme.of(context).textTheme.bodySmall,
@@ -316,7 +319,7 @@ class CategoriesPage extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: SvgPicture.network(
-                          category.svgIconUrl!,
+                          category.iconUrl!,
                           fit: BoxFit.contain,
                           placeholderBuilder: (context) => const Icon(Icons.image),
                         ),
@@ -396,7 +399,7 @@ class CategoriesPage extends ConsumerWidget {
                       });
                       
                       try {
-                        String? newIconUrl = category.svgIconUrl;
+                        String? newIconUrl = category.iconUrl;
                         
                         // Upload new SVG if changed
                         if (iconChanged && selectedSvgBytes != null) {
@@ -409,9 +412,9 @@ class CategoriesPage extends ConsumerWidget {
                           );
                           
                           // Delete old icon from storage
-                          if (category.svgIconUrl != null) {
+                          if (category.iconUrl != null) {
                             try {
-                              await FirebaseStorage.instance.refFromURL(category.svgIconUrl!).delete();
+                              await FirebaseStorage.instance.refFromURL(category.iconUrl!).delete();
                             } catch (e) {
                               // Ignore errors when deleting old file
                             }
@@ -420,8 +423,8 @@ class CategoriesPage extends ConsumerWidget {
                         
                         // Update category
                         final updatedCategory = category.copyWith(
-                          name: nameController.text.trim(),
-                          svgIconUrl: newIconUrl,
+                          title: nameController.text.trim(),
+                          iconUrl: newIconUrl,
                         );
                         
                         // Save to Firestore
@@ -464,7 +467,7 @@ class CategoriesPage extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: const Text('Delete Category'),
         content: Text(
-          'Are you sure you want to delete "${category.name}"? This action cannot be undone.',
+          'Are you sure you want to delete "${category.iconUrl}"? This action cannot be undone.',
         ),
         actions: [
           TextButton(
@@ -486,9 +489,9 @@ class CategoriesPage extends ConsumerWidget {
     if (confirmed == true) {
       try {
         // Delete icon from storage
-        if (category.svgIconUrl != null) {
+        if (category.iconUrl != null) {
           try {
-            await FirebaseStorage.instance.refFromURL(category.svgIconUrl!).delete();
+            await FirebaseStorage.instance.refFromURL(category.iconUrl!).delete();
           } catch (e) {
             // Ignore errors when deleting file
           }
@@ -542,9 +545,9 @@ class _CategoryCard extends StatelessWidget {
             color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: category.svgIconUrl != null
+          child: category.iconUrl != null
               ? SvgPicture.network(
-                  category.svgIconUrl!,
+                  category.iconUrl!,
                   fit: BoxFit.contain,
                   placeholderBuilder: (context) => Icon(
                     Icons.category,
@@ -557,7 +560,7 @@ class _CategoryCard extends StatelessWidget {
                 ),
         ),
         title: Text(
-          category.name,
+          category.title,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
           ),

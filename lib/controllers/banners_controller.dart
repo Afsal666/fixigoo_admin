@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/admin_models.dart';
 import '../repositories/banners_repository.dart';
@@ -29,6 +30,39 @@ class BannersController extends StateNotifier<AsyncValue<List<BannerItem>>> {
       state = AsyncValue.error(error, stackTrace);
     }
   }
+
+
+
+  /// Reorder in-memory and persist the new order to Firestore.
+// inside BannersController
+  Future<void> reorderBanners(int oldIndex, int newIndex) async {
+    state.whenData((banners) async {
+      final updated = [...banners];
+
+      // Move item in the list
+      final moved = updated.removeAt(oldIndex);
+      updated.insert(newIndex, moved);
+
+      // Create Firestore batch
+      final batch = FirebaseFirestore.instance.batch();
+
+      for (int i = 0; i < updated.length; i++) {
+        final banner = updated[i];
+        final docRef = FirebaseFirestore.instance.collection('Banners').doc(banner.id);
+
+        // Update order field in batch
+        batch.update(docRef, {"order": i});
+      }
+
+      try {
+        await batch.commit(); // ✅ all updates in one request
+        state = AsyncValue.data(updated);
+      } catch (e, st) {
+        state = AsyncValue.error(e, st);
+      }
+    });
+  }
+
 
   Future<void> updateBanner(BannerItem banner) async {
     try {

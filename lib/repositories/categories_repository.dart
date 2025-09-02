@@ -1,12 +1,12 @@
-import '../services/firestore_service.dart';
 import '../models/admin_models.dart';
+import '../services/firestore_service.dart';
 
 class CategoriesRepository {
   CategoriesRepository(this._firestoreService);
   final FirestoreService _firestoreService;
 
-  Future<List<Category>> getCategories() async {
-    return await _firestoreService.listCategories();
+    Future<List<Category>> getCategories({String? superCategoryId}) async {
+      return await _firestoreService.listCategories(superCategoryId: superCategoryId);
   }
 
   Future<Category?> getCategoryById(String id) async {

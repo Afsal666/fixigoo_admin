@@ -1,13 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/admin_models.dart';
 
-class
-FirestoreService {
+class FirestoreService {
   FirestoreService(this._db);
   final FirebaseFirestore _db;
 
   // Collection
-  CollectionReference <Map<String,dynamic>> get _superCategories => _db.collection("SuperCategories");
+  CollectionReference <Map<String,dynamic>> get _superCategories => _db.collection('SuperCategories');
+  CollectionReference <Map<String,dynamic>> get _services => _db.collection('services');
   CollectionReference<Map<String, dynamic>> get _categories => _db.collection('Categories');
   CollectionReference<Map<String, dynamic>> get _subcategories => _db.collection('Subcategories');
   CollectionReference<Map<String, dynamic>> get _providers => _db.collection('Providers');
@@ -17,8 +17,14 @@ FirestoreService {
   CollectionReference<Map<String, dynamic>> get _reports => _db.collection('Reports');
 
 
-  // Super Categories
+  // Services
 
+
+
+
+
+
+  // Super Categories
   Future<SuperCategory> createSuperCategory(SuperCategory superCategory)async{
     final doc =  await _superCategories.add(superCategory.toMap());
     return superCategory.copyWith(id:  doc.id);
@@ -104,12 +110,13 @@ Future<void> updateSuperCategory (SuperCategory superCategory)async{
   }
 
   // 3. Providers CRUD
-  Future<ServiceProvider> createProvider(ServiceProvider provider) async {
+
+  Future<ServiceProvider> createPartner(ServiceProvider provider) async {
     final doc = await _providers.add(provider.toMap());
     return provider.copyWith(id: doc.id);
   }
 
-  Future<ServiceProvider?> getProvider(String id) async {
+  Future<ServiceProvider?> getPartner(String id) async {
     final doc = await _providers.doc(id).get();
     if (!doc.exists) return null;
     return ServiceProvider.fromMap(doc.id, doc.data()!);
@@ -162,7 +169,7 @@ Future<void> updateSuperCategory (SuperCategory superCategory)async{
   // }
 
 
-  Future<List<ServiceProvider>> listProvidersPaginated({
+  Future<List<ServiceProvider>> listPartnersPaginated({
     String? status,
     int limit = 10,
     DocumentSnapshot? startAfter,
@@ -185,7 +192,7 @@ Future<void> updateSuperCategory (SuperCategory superCategory)async{
   }
 
 
-  Future<List<ServiceProvider>> searchProviders(String query) async {
+  Future<List<ServiceProvider>> searchPartner(String query) async {
     final snap = await _providers
         .where('name', isGreaterThanOrEqualTo: query)
         .where('name', isLessThanOrEqualTo: "$query\uf8ff")
@@ -205,7 +212,7 @@ Future<void> updateSuperCategory (SuperCategory superCategory)async{
   }
 
 
-  Future<List<ServiceProvider>> listProviders({String? status}) async {
+  Future<List<ServiceProvider>> listPartner({String? status}) async {
     Query query = _providers;
 
     if (status != null) {
@@ -219,7 +226,7 @@ Future<void> updateSuperCategory (SuperCategory superCategory)async{
   }
 
 
-  Future<List<ServiceProvider>> listProvidersByStatus({required String status}) async {
+  Future<List<ServiceProvider>> listPartnersByStatus({required String status}) async {
     final snapshot =  await _providers
         .where('status', isEqualTo: status)
         .get();
@@ -231,11 +238,11 @@ Future<void> updateSuperCategory (SuperCategory superCategory)async{
 
 
 
-  Future<void> updateProvider(ServiceProvider provider) async {
+  Future<void> updatePartner(ServiceProvider provider) async {
     await _providers.doc(provider.id).update(provider.toMap());
   }
 
-  Future<void> deleteProvider(String id) async {
+  Future<void> deletePartner(String id) async {
     await _providers.doc(id).delete();
   }
 
@@ -253,7 +260,7 @@ Future<void> updateSuperCategory (SuperCategory superCategory)async{
 
 
   Future<List<BannerItem>> listBanners() async {
-    final snap = await _banners.orderBy('order').get();
+    final snap = await _banners.get();
     return snap.docs.map((d) => BannerItem.fromMap(d.id, d.data())).toList();
   }
 
@@ -271,7 +278,6 @@ Future<void> updateSuperCategory (SuperCategory superCategory)async{
   //   return booking.copyWith(id: doc.id);
   // }
 
-  // inside FirestoreService
 
   Future<Booking> createBooking({
     required String userId,

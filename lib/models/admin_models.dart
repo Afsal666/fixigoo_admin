@@ -1,5 +1,7 @@
+// models/admin_models.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+// Helper functions
 List<T>? _asList<T>(dynamic value) {
   if (value is List) {
     return value.whereType<T>().toList();
@@ -18,7 +20,20 @@ DateTime? _toDateTime(dynamic value) {
 
 String? _asString(dynamic value) => value?.toString();
 
-// Super Category
+DateTime? _toDateTimeFromAny(dynamic value) {
+  if (value == null) return null;
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+  if (value is String) {
+    try {
+      return DateTime.parse(value);
+    } catch (e) {
+      return null;
+    }
+  }
+  return null;
+}
 
 class SuperCategory {
   final String id;
@@ -58,7 +73,6 @@ class SuperCategory {
     );
   }
 }
-
 
 // 1. Categories
 class Category {
@@ -112,9 +126,7 @@ class Category {
   }
 }
 
-
 // 2. Subcategories
-
 class Subcategory {
   final String id;
   final String title;
@@ -127,7 +139,7 @@ class Subcategory {
   Subcategory({
     required this.id,
     required this.title,
-     required this.iconUrl,
+    required this.iconUrl,
     required this.categoryId,
     required this.categoryName,
     required this.superCategoryId,
@@ -150,8 +162,7 @@ class Subcategory {
       id: id,
       title: map['title'] ?? '',
       categoryId: map['categoryId'] ?? '',
-      iconUrl: map['iconUrl'],
-
+      iconUrl: map['iconUrl'] ?? '',
       categoryName: map['categoryName'] ?? '',
       superCategoryId: map['superCategoryId'] ?? '',
       superCategoryName: map['superCategoryName'] ?? '',
@@ -170,7 +181,7 @@ class Subcategory {
     return Subcategory(
       id: id ?? this.id,
       title: title ?? this.title,
-      iconUrl:  iconUrl ?? this.iconUrl,
+      iconUrl: iconUrl ?? this.iconUrl,
       categoryId: categoryId ?? this.categoryId,
       categoryName: categoryName ?? this.categoryName,
       superCategoryId: superCategoryId ?? this.superCategoryId,
@@ -180,42 +191,130 @@ class Subcategory {
 }
 
 
-// 2. Subcategories
-// class Subcategory {
-//   Subcategory({required this.id, required this.categoryId, required this.name, this.iconUrl, this.description});
-//   final String id;
-//   final String categoryId;
-//   final String name;
-//   final String? iconUrl;
-//   final String? description;
-//
-//   Subcategory copyWith({String? id, String? categoryId, String? name, String? iconUrl, String? description}) =>
-//       Subcategory(
-//         id: id ?? this.id,
-//         categoryId: categoryId ?? this.categoryId,
-//         name: name ?? this.name,
-//         iconUrl: iconUrl ?? this.iconUrl,
-//         description: description ?? this.description,
-//       );
-//
-//   Map<String, dynamic> toMap() => {
-//         'categoryId': categoryId,
-//         'name': name,
-//         'iconUrl': iconUrl,
-//         'description': description,
-//       };
-//
-//   static Subcategory fromMap(String id, Map<String, dynamic> map) => Subcategory(
-//         id: id,
-//         categoryId: _asString(map['categoryId']) ?? '',
-//         name: _asString(map['name']) ?? '',
-//         iconUrl: _asString(map['iconUrl']),
-//         description: _asString(map['description']),
-//       );
-// }
+
+class Service1 {
+  final String? id;
+  final String name;
+  final String serviceType;
+  final String? svgIconUrl;
+  final bool isActive;
+  final List<String>? includedServices;
+  final Timestamp? createdAt;
+  final Timestamp? updatedAt;
+
+  Service1({
+    this.id,
+    required this.name,
+    required this.serviceType,
+    this.svgIconUrl,
+    this.isActive = true,
+    this.includedServices,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  // Convert Service to Map for Firestore
+  Map<String, dynamic> toMap() {
+    final map = <String, dynamic>{
+      'name': name,
+      'serviceType': serviceType,
+      'svgIconUrl': svgIconUrl,
+      'isActive': isActive,
+      'includedServices': includedServices,
+    };
+
+    if (id == null) {
+      map['createdAt'] = FieldValue.serverTimestamp();
+    } else if (createdAt != null) {
+      map['createdAt'] = createdAt;
+    }
+
+    map['updatedAt'] = FieldValue.serverTimestamp();
+    return map;
+  }
+
+  // Create Service from Firestore Document
+  factory Service1.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return Service1(
+      id: doc.id,
+      name: data['name'] ?? '',
+      serviceType: data['serviceType'] ?? 'wage',
+      svgIconUrl: data['svgIconUrl'],
+      isActive: data['isActive'] ?? true,
+      includedServices: data['includedServices'] != null
+          ? List<String>.from(data['includedServices'])
+          : null,
+      createdAt: data['createdAt'],
+      updatedAt: data['updatedAt'],
+    );
+  }
+
+  // Create Service from JSON for cache
+  factory Service1.fromJson(Map<String, dynamic> json) {
+    return Service1(
+      id: json['id'],
+      name: json['name'] ?? '',
+      serviceType: json['serviceType'] ?? 'wage',
+      svgIconUrl: json['svgIconUrl'],
+      isActive: json['isActive'] ?? true,
+      includedServices: json['includedServices'] != null
+          ? List<String>.from(json['includedServices'])
+          : null,
+      createdAt: json['createdAt'] != null
+          ? Timestamp.fromMillisecondsSinceEpoch(json['createdAt'])
+          : null,
+      updatedAt: json['updatedAt'] != null
+          ? Timestamp.fromMillisecondsSinceEpoch(json['updatedAt'])
+          : null,
+    );
+  }
+
+  // Convert Service to JSON for cache
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'serviceType': serviceType,
+      'svgIconUrl': svgIconUrl,
+      'isActive': isActive,
+      'includedServices': includedServices,
+      'createdAt': createdAt?.millisecondsSinceEpoch,
+      'updatedAt': updatedAt?.millisecondsSinceEpoch,
+    };
+  }
+
+  // Copy with method
+  Service1 copyWith({
+    String? id,
+    String? name,
+    String? serviceType,
+    String? icon,
+    String? svgIconUrl,
+    bool? isActive,
+    List<String>? includedServices,
+    Timestamp? createdAt,
+    Timestamp? updatedAt,
+  }) {
+    return Service1(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      serviceType: serviceType ?? this.serviceType,
+      svgIconUrl: svgIconUrl ?? this.svgIconUrl,
+      isActive: isActive ?? this.isActive,
+      includedServices: includedServices ?? this.includedServices,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return 'Service(id: $id, name: $name, serviceType: $serviceType)';
+  }
+}
 
 // 3. Providers
-
 enum ProviderType { individual, team, business }
 
 ProviderType _providerTypeFromString(String? value) {
@@ -234,11 +333,11 @@ ProviderType _providerTypeFromString(String? value) {
 String _providerTypeToString(ProviderType type) {
   switch (type) {
     case ProviderType.individual:
-      return 'Individual';
+      return 'individual';
     case ProviderType.team:
-      return 'Team';
+      return 'team';
     case ProviderType.business:
-      return 'Business';
+      return 'business';
   }
 }
 
@@ -315,7 +414,7 @@ class ServiceProvider {
     'phone': phone,
     'location': location,
     'status': providerStatusToString(status),
-    'createdAt': Timestamp.fromDate(createdAt),
+    'createdAt': createdAt.millisecondsSinceEpoch, // FIXED: Use milliseconds instead of Timestamp
     'subcategoryIds': subcategoryIds,
   };
 
@@ -327,68 +426,55 @@ class ServiceProvider {
         phone: _asString(map['phone']) ?? '',
         location: _asString(map['location']) ?? '',
         status: providerStatusFromString(_asString(map['status'])),
-        createdAt: _toDateTime(map['createdAt']) ??
-            DateTime.fromMillisecondsSinceEpoch(0),
+        createdAt: _toDateTimeFromAny(map['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
         subcategoryIds: _asList<String>(map['subcategoryIds']) ?? [],
       );
 }
 
-
-
-
 // 4. Banners
-
 class BannerItem {
   BannerItem({
     required this.id,
     required this.imageUrl,
     this.linkToService,
     required this.createdAt,
-    this.order = 0,
   });
 
   final String id;
   final String imageUrl;
   final String? linkToService;
   final DateTime createdAt;
-  final int order;
 
   BannerItem copyWith({
     String? id,
     String? imageUrl,
     String? linkToService,
     DateTime? createdAt,
-    int? order,
   }) =>
       BannerItem(
         id: id ?? this.id,
         imageUrl: imageUrl ?? this.imageUrl,
         linkToService: linkToService ?? this.linkToService,
         createdAt: createdAt ?? this.createdAt,
-        order: order ?? this.order,
       );
 
   Map<String, dynamic> toMap() => {
     'imageUrl': imageUrl,
     'linkToService': linkToService,
-    'createdAt': Timestamp.fromDate(createdAt),
-    'order': order,
+    'createdAt': createdAt.millisecondsSinceEpoch, // FIXED: Use milliseconds instead of Timestamp
   };
 
   static BannerItem fromMap(String id, Map<String, dynamic> map) => BannerItem(
     id: id,
     imageUrl: map['imageUrl'] as String? ?? '',
     linkToService: map['linkToService'] as String?,
-    createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0),
-    order: (map['order'] is int) ? (map['order'] as int) : (map['order'] is num ? (map['order'] as num).toInt() : 0),
+    createdAt: _toDateTimeFromAny(map['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
   );
 }
 
-
 // 5. Bookings
-
 enum BookingStatus { pending, accepted, completed, cancelled }
-enum PaymentStatus { paid, unpaid, refunded }
+enum PaymentStatus { paid, unpaid, refunded, failed }
 
 // -----------------------------
 // Helpers
@@ -411,13 +497,13 @@ BookingStatus _bookingStatusFromString(String? value) {
 String _bookingStatusToString(BookingStatus status) {
   switch (status) {
     case BookingStatus.pending:
-      return 'Pending';
+      return 'pending';
     case BookingStatus.accepted:
-      return 'Accepted';
+      return 'accepted';
     case BookingStatus.completed:
-      return 'Completed';
+      return 'completed';
     case BookingStatus.cancelled:
-      return 'Cancelled';
+      return 'cancelled';
   }
 }
 
@@ -429,6 +515,8 @@ PaymentStatus _paymentStatusFromString(String? value) {
       return PaymentStatus.unpaid;
     case 'refunded':
       return PaymentStatus.refunded;
+    case 'failed':
+      return PaymentStatus.failed;
     default:
       return PaymentStatus.unpaid;
   }
@@ -437,11 +525,13 @@ PaymentStatus _paymentStatusFromString(String? value) {
 String _paymentStatusToString(PaymentStatus status) {
   switch (status) {
     case PaymentStatus.paid:
-      return 'Paid';
+      return 'paid';
     case PaymentStatus.unpaid:
-      return 'Unpaid';
+      return 'unpaid';
     case PaymentStatus.refunded:
-      return 'Refunded';
+      return 'refunded';
+    case PaymentStatus.failed:
+      return 'failed';
   }
 }
 
@@ -552,8 +642,8 @@ class Booking {
       'status': _bookingStatusToString(status),
       'paymentStatus': _paymentStatusToString(paymentStatus),
       'amount': amount,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      'createdAt': createdAt.millisecondsSinceEpoch, // FIXED: Use milliseconds instead of Timestamp
+      'updatedAt': updatedAt.millisecondsSinceEpoch, // FIXED: Use milliseconds instead of Timestamp
     };
   }
 
@@ -576,29 +666,39 @@ class Booking {
       status: _bookingStatusFromString(map['status'] as String?),
       paymentStatus: _paymentStatusFromString(map['paymentStatus'] as String?),
       amount: (map['amount'] is num) ? (map['amount'] as num).toDouble() : 0.0,
-      createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      updatedAt: (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      createdAt: _toDateTimeFromAny(map['createdAt']) ?? DateTime.now(),
+      updatedAt: _toDateTimeFromAny(map['updatedAt']) ?? DateTime.now(),
     );
   }
 }
 
-
-
-
-
 // 6. Users
 class AppUser {
-
   final String id;
   final String name;
   final String email;
   final String phone;
   final DateTime createdAt;
   final String status; // e.g. Active/Blocked
-  AppUser({required this.id, required this.name, required this.email, required this.phone, required this.createdAt, required this.status});
 
+  AppUser({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.phone,
+    required this.createdAt,
+    required this.status,
+  });
 
-  AppUser copyWith({String? id, String? name, String? email, String? phone, DateTime? createdAt, String? status}) => AppUser(
+  AppUser copyWith({
+    String? id,
+    String? name,
+    String? email,
+    String? phone,
+    DateTime? createdAt,
+    String? status,
+  }) =>
+      AppUser(
         id: id ?? this.id,
         name: name ?? this.name,
         email: email ?? this.email,
@@ -608,22 +708,19 @@ class AppUser {
       );
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'email': email,
-        'phone': phone,
-        'createdAt': Timestamp.fromDate(createdAt),
-        'status': status,
-      };
+    'name': name,
+    'email': email,
+    'phone': phone,
+    'createdAt': createdAt.millisecondsSinceEpoch, // FIXED: Use milliseconds instead of Timestamp
+    'status': status,
+  };
 
   static AppUser fromMap(String id, Map<String, dynamic> map) => AppUser(
-        id: id,
-        name: _asString(map['name']) ?? '',
-        email: _asString(map['email']) ?? '',
-        phone: _asString(map['phone']) ?? '',
-        createdAt: _toDateTime(map['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
-        status: _asString(map['status']) ?? 'Active',
-      );
+    id: id,
+    name: _asString(map['name']) ?? '',
+    email: _asString(map['email']) ?? '',
+    phone: _asString(map['phone']) ?? '',
+    createdAt: _toDateTimeFromAny(map['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    status: _asString(map['status']) ?? 'Active',
+  );
 }
-
-
-

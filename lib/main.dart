@@ -1,4 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:fixigoo_admin/pages/service_templates_management.dart';
+import 'package:fixigoo_admin/pages/sidebar_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'firebase_options.dart';
@@ -23,7 +25,6 @@ class MyApp extends ConsumerWidget {
     final firebaseInit = ref.watch(firebaseInitializationProvider);
 
     return MaterialApp(
-      title: 'FixiGoo Admin',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.indigo,
@@ -34,14 +35,14 @@ class MyApp extends ConsumerWidget {
       ),
       debugShowCheckedModeBanner: false,
       home:
-      // DashboardPage()
-      firebaseInit.when(
-        data: (_) => const AuthWrapper(),
-        loading: () => const _Splash(message: 'Initializing Firebase...'),
-        error: (e, _) => _ErrorScreen(
-          message: 'Firebase not configured or failed to initialize.\n$e',
-        ),
-      ),
+      SidebarPage()
+      // firebaseInit .when(
+      //   data: (_) => const AuthWrapper(),
+      //   loading: () => const _Splash(message: 'Initializing Firebase...'),
+      //   error: (e, _) => _ErrorScreen(
+      //     message: 'Firebase not configured or failed to initialize.\n$e',
+      //   ),
+      // ),
     );
   }
 }
@@ -54,7 +55,7 @@ class AuthWrapper extends ConsumerWidget {
     final authState = ref.watch(authControllerProvider);
 
     return authState.when(
-      data: (user) => user != null ? const DashboardPage() : const LoginPage(),
+      data: (user) => user != null ? const SidebarPage() : const LoginPage(),
       loading: () => const _Splash(message: 'Checking authentication...'),
       error: (e, _) => _ErrorScreen(message: 'Authentication error: $e'),
     );

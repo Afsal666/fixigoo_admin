@@ -1,3 +1,4 @@
+// controllers/users_controller.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/admin_models.dart';
 import '../repositories/users_repository.dart';
@@ -8,11 +9,27 @@ class UsersController extends StateNotifier<AsyncValue<List<AppUser>>> {
   }
 
   final UsersRepository _repository;
+  String? _currentSearch;
 
-  Future<void> loadUsers() async {
+  Future<void> loadUsers({bool forceRefresh = false}) async {
     state = const AsyncValue.loading();
     try {
-      final users = await _repository.getUsers();
+      final users = await _repository.getUsers(forceRefresh: forceRefresh);
+      state = AsyncValue.data(users);
+    } catch (error, stackTrace) {
+      state = AsyncValue.error(error, stackTrace);
+    }
+  }
+
+  Future<void> searchUsers(String query) async {
+    if (query.isEmpty) {
+      await loadUsers();
+      return;
+    }
+
+    state = const AsyncValue.loading();
+    try {
+      final users = await _repository.searchUsers(query);
       state = AsyncValue.data(users);
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
@@ -27,6 +44,7 @@ class UsersController extends StateNotifier<AsyncValue<List<AppUser>>> {
       });
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
+      rethrow;
     }
   }
 
@@ -34,11 +52,12 @@ class UsersController extends StateNotifier<AsyncValue<List<AppUser>>> {
     try {
       await _repository.updateUser(user);
       state.whenData((users) {
-        final updatedUsers = users.map((u) => u.id == user.id ? user : u).toList();
-        state = AsyncValue.data(updatedUsers);
+        final updated = users.map((u) => u.id == user.id ? user : u).toList();
+        state = AsyncValue.data(updated);
       });
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
+      rethrow;
     }
   }
 
@@ -46,11 +65,12 @@ class UsersController extends StateNotifier<AsyncValue<List<AppUser>>> {
     try {
       await _repository.deleteUser(id);
       state.whenData((users) {
-        final filteredUsers = users.where((u) => u.id != id).toList();
-        state = AsyncValue.data(filteredUsers);
+        final filtered = users.where((u) => u.id != id).toList();
+        state = AsyncValue.data(filtered);
       });
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
+      rethrow;
     }
   }
 

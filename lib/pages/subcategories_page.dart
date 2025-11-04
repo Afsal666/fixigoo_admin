@@ -1,3 +1,4 @@
+// ui/subcategories_page.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -8,122 +9,90 @@ import '../providers/controller_providers.dart';
 import '../models/admin_models.dart';
 import '../services/storage_service.dart';
 
-class SubcategoriesPage extends ConsumerWidget {
+class SubcategoriesPage extends ConsumerStatefulWidget {
   const SubcategoriesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SubcategoriesPage> createState() => _SubcategoriesPageState();
+}
+
+class _SubcategoriesPageState extends ConsumerState<SubcategoriesPage> {
+  bool _isRefreshing = false;
+
+  Future<void> _refreshSubcategories() async {
+    setState(() => _isRefreshing = true);
+    try {
+      await ref.read(subcategoriesControllerProvider.notifier).loadSubcategories(forceRefresh: true);
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final subcategoriesState = ref.watch(subcategoriesControllerProvider);
     final categoriesState = ref.watch(categoriesControllerProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Manage Subcategories'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-        elevation: 2,
-      ),
-      body: subcategoriesState.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(),
-        ),
-        error: (error, stack) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.error_outline,
-                size: 64,
-                color: Theme.of(context).colorScheme.error,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Error loading subcategories',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                error.toString(),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => ref.read(subcategoriesControllerProvider.notifier).loadSubcategories(),
-                child: const Text('Retry'),
-              ),
-            ],
+        actions: [
+          IconButton(
+            icon: _isRefreshing
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.refresh),
+            onPressed: _isRefreshing ? null : _refreshSubcategories,
           ),
-        ),
-        data: (subcategories) => subcategories.isEmpty
-            ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.subdirectory_arrow_right,
-                      size: 64,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'No subcategories yet',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Add your first subcategory to get started',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            : _buildSubcategoriesGrid(context, ref, subcategories, categoriesState),
+        ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      body: RefreshIndicator(
+        onRefresh: _refreshSubcategories,
+        child: subcategoriesState.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stack) => Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                const SizedBox(height: 16),
+                Text('Error: $error', textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _refreshSubcategories,
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+          data: (subcategories) => subcategories.isEmpty
+              ? const Center(child: Text('No subcategories yet'))
+              : _buildSubcategoriesGrid(subcategories, categoriesState),
+        ),
+      ),
+      floatingActionButton: FloatingActionButton(
         onPressed: () => _showAddDialog(context, ref),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Subcategory'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        child: const Icon(Icons.add),
       ),
     );
   }
 
-  Widget _buildSubcategoriesGrid(
-    BuildContext context,
-    WidgetRef ref,
-    List<Subcategory> subcategories,
-    AsyncValue<List<Category>> categoriesState,
-  ) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 768;
-        final crossAxisCount = isMobile ? 1 : 2;
-        final childAspectRatio = isMobile ? 1.8 : 2.2;
-
-        return GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            childAspectRatio: childAspectRatio,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-          ),
-          itemCount: subcategories.length,
-          itemBuilder: (context, index) {
-            final subcategory = subcategories[index];
-            return _SubcategoryCard(
-              subcategory: subcategory,
-              categoriesState: categoriesState,
-              onEdit: () => _showEditDialog(context, ref, subcategory),
-              onDelete: () => _showDeleteDialog(context, ref, subcategory),
-            );
-          },
+  Widget _buildSubcategoriesGrid(List<Subcategory> subcategories, AsyncValue<List<Category>> categoriesState) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(16),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 4,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+        childAspectRatio: 1.2,
+      ),
+      itemCount: subcategories.length,
+      itemBuilder: (context, index) {
+        final subcategory = subcategories[index];
+        return _SubcategoryCard(
+          subcategory: subcategory,
+          categoriesState: categoriesState,
+          onEdit: () => _showEditDialog(context, ref, subcategory),
+          onDelete: () => _showDeleteDialog(context, ref, subcategory),
         );
       },
     );
@@ -131,25 +100,16 @@ class SubcategoriesPage extends ConsumerWidget {
 
   Future<void> _showAddDialog(BuildContext context, WidgetRef ref) async {
     final nameController = TextEditingController();
-    final descriptionController = TextEditingController();
-    String? selectedFilePath;
     Uint8List? selectedFileBytes;
     String? selectedFileExtension;
     bool isUploading = false;
     Category? selectedCategory;
 
-    // Get categories for dropdown
-    final categoriesState = ref.read(categoriesControllerProvider);
-    final categories = categoriesState.value ?? [];
-
+    final categories = ref.read(categoriesControllerProvider).value ?? [];
     if (categories.isEmpty) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please add categories first before creating subcategories'),
-          ),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please add categories first')),
+      );
       return;
     }
 
@@ -162,178 +122,67 @@ class SubcategoriesPage extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Name Field
                 TextField(
                   controller: nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Subcategory Name',
-                    hintText: 'Enter subcategory name',
-                    border: OutlineInputBorder(),
-                  ),
-                  autofocus: true,
+                  decoration: const InputDecoration(labelText: 'Subcategory Name'),
                 ),
                 const SizedBox(height: 16),
-
-                // Description Field
-                TextField(
-                  controller: descriptionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Description (Optional)',
-                    hintText: 'Enter description',
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 16),
-
-                // Parent Category Dropdown
                 DropdownButtonFormField<Category>(
-                  value: selectedCategory,
-                  decoration: const InputDecoration(
-                    labelText: 'Parent Category',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: categories.map((category) {
-                    return DropdownMenuItem(
-                      value: category,
-                      child: Text(category.title),
-                    );
-                  }).toList(),
-                  onChanged: (category) {
-                    setState(() {
-                      selectedCategory = category;
-                    });
-                  },
+                  value: selectedCategory ?? categories.first,
+                  decoration: const InputDecoration(labelText: 'Parent Category'),
+                  items: categories.map((category) => DropdownMenuItem(
+                    value: category,
+                    child: Text(category.title),
+                  )).toList(),
+                  onChanged: (category) => setState(() => selectedCategory = category),
                 ),
                 const SizedBox(height: 16),
-
-                // Icon Upload
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Theme.of(context).colorScheme.outline),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'Icon (SVG/PNG/JPG)',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      if (selectedFileBytes != null) ...[
-                        Container(
-                          width: 64,
-                          height: 64,
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Theme.of(context).colorScheme.outline),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: _buildIconPreview(selectedFileBytes!, selectedFileExtension!),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                      ElevatedButton.icon(
-                        onPressed: isUploading ? null : () async {
-                          try {
-                            final result = await FilePicker.platform.pickFiles(
-                              type: FileType.custom,
-                              allowedExtensions: ['svg', 'png', 'jpg', 'jpeg'],
-                              allowMultiple: false,
-                            );
-
-                            if (result != null && result.files.isNotEmpty) {
-                              final file = result.files.first;
-                              if (file.bytes != null) {
-                                setState(() {
-                                  selectedFilePath = file.name;
-                                  selectedFileBytes = file.bytes;
-                                  selectedFileExtension = file.extension?.toLowerCase();
-                                });
-                              }
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error selecting file: $e')),
-                              );
-                            }
-                          }
-                        },
-                        icon: const Icon(Icons.upload_file),
-                        label: Text(selectedFilePath ?? 'Select Icon File'),
-                      ),
-                    ],
-                  ),
-                ),
+                _buildIconUploadSection(context, selectedFileBytes, selectedFileExtension, (fileBytes, extension) {
+                  setState(() {
+                    selectedFileBytes = fileBytes;
+                    selectedFileExtension = extension;
+                  });
+                }, isUploading),
               ],
             ),
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
             ElevatedButton(
-              onPressed: isUploading ||
-                      nameController.text.trim().isEmpty ||
-                      selectedCategory == null ||
-                      selectedFileBytes == null
+              onPressed: isUploading || nameController.text.isEmpty || selectedCategory == null || selectedFileBytes == null
                   ? null
                   : () async {
-                      setState(() {
-                        isUploading = true;
-                      });
+                setState(() => isUploading = true);
+                try {
+                  final storageService = StorageService(FirebaseStorage.instance);
+                  final fileName = '${DateTime.now().millisecondsSinceEpoch}';
+                  final iconUrl = await storageService.uploadBytes(
+                    path: 'subcategories/$fileName',
+                    data: selectedFileBytes!,
+                    contentType: _getContentType(selectedFileExtension!),
+                  );
 
-                      try {
-                        // Upload icon to Firebase Storage
-                        final storageService = StorageService(FirebaseStorage.instance);
-                        final fileName = '${DateTime.now().millisecondsSinceEpoch}_$selectedFilePath';
-                        final iconUrl = await storageService.uploadBytes(
-                          path: 'subcategories/$fileName',
-                          data: selectedFileBytes!,
-                          contentType: _getContentType(selectedFileExtension!),
-                        );
+                  final subcategory = Subcategory(
+                    id: '',
+                    categoryId: selectedCategory!.id,
+                    title: nameController.text.trim(),
+                    iconUrl: iconUrl,
+                    categoryName: selectedCategory!.title,
+                    superCategoryId: selectedCategory!.superCategoryId,
+                    superCategoryName: selectedCategory!.superCategoryName,
+                  );
 
-                        // Create subcategory
-                        final subcategory = Subcategory(
-                          id: '',
-                          categoryId: selectedCategory!.id,
-                          title: nameController.text.trim(),
-                          iconUrl: iconUrl,
-                          categoryName: selectedCategory!.title,
-                          superCategoryId: selectedCategory!.superCategoryId,
-                          superCategoryName: selectedCategory!.superCategoryName,
-                        );
-
-                        // Save to Firestore
-                        await ref.read(subcategoriesControllerProvider.notifier).addSubcategory(subcategory);
-
-                        if (context.mounted) {
-                          Navigator.of(context).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Subcategory added successfully')),
-                          );
-                        }
-                      } catch (e) {
-                        setState(() {
-                          isUploading = false;
-                        });
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Error adding subcategory: $e')),
-                          );
-                        }
-                      }
-                    },
+                  await ref.read(subcategoriesControllerProvider.notifier).addSubcategory(subcategory);
+                  if (context.mounted) Navigator.pop(context);
+                } catch (e) {
+                  setState(() => isUploading = false);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                  }
+                }
+              },
               child: isUploading
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Text('Save'),
             ),
           ],
@@ -344,26 +193,16 @@ class SubcategoriesPage extends ConsumerWidget {
 
   Future<void> _showEditDialog(BuildContext context, WidgetRef ref, Subcategory subcategory) async {
     final nameController = TextEditingController(text: subcategory.title);
-    // final descriptionController = TextEditingController(text: subcategory.description ?? '');
-    String? selectedFilePath;
     Uint8List? selectedFileBytes;
     String? selectedFileExtension;
     bool isUploading = false;
     bool iconChanged = false;
     Category? selectedCategory;
 
-    // Get categories for dropdown
-    final categoriesState = ref.read(categoriesControllerProvider);
-    final categories = categoriesState.value ?? [];
-
-    // Find current parent category
+    final categories = ref.read(categoriesControllerProvider).value ?? [];
     selectedCategory = categories.firstWhere(
-      (cat) => cat.id == subcategory.categoryId,
-      orElse: () => categories.isNotEmpty ? categories.first : Category(
-          superCategoryId: '',id: '', title: '',
-          iconUrl: null,
-          superCategoryName: ''
-      ),
+          (cat) => cat.id == subcategory.categoryId,
+      orElse: () => categories.first,
     );
 
     await showDialog(
@@ -375,214 +214,74 @@ class SubcategoriesPage extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Name Field
                 TextField(
                   controller: nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Subcategory Name',
-                    hintText: 'Enter subcategory name',
-                    border: OutlineInputBorder(),
-                  ),
-                  autofocus: true,
+                  decoration: const InputDecoration(labelText: 'Subcategory Name'),
                 ),
                 const SizedBox(height: 16),
-
-                // Description Field
-                // TextField(
-                //   controller: descriptionController,
-                //   decoration: const InputDecoration(
-                //     labelText: 'Description (Optional)',
-                //     hintText: 'Enter description',
-                //     border: OutlineInputBorder(),
-                //   ),
-                //   maxLines: 3,
-                // ),
-                const SizedBox(height: 16),
-
-                // Parent Category Dropdown
                 DropdownButtonFormField<Category>(
                   value: selectedCategory,
-                  decoration: const InputDecoration(
-                    labelText: 'Parent Category',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: categories.map((category) {
-                    return DropdownMenuItem(
-                      value: category,
-                      child: Text(category.title),
-                    );
-                  }).toList(),
-                  onChanged: (category) {
-                    setState(() {
-                      selectedCategory = category;
-                    });
-                  },
+                  decoration: const InputDecoration(labelText: 'Parent Category'),
+                  items: categories.map((category) => DropdownMenuItem(
+                    value: category,
+                    child: Text(category.title),
+                  )).toList(),
+                  onChanged: (category) => setState(() => selectedCategory = category),
                 ),
                 const SizedBox(height: 16),
-
-                // Icon Upload
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Theme.of(context).colorScheme.outline),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'Icon (SVG/PNG/JPG)',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Current icon preview
-                      if (subcategory.iconUrl != null) ...[
-                        Text(
-                          'Current Icon:',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Container(
-                          width: 48,
-                          height: 48,
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Theme.of(context).colorScheme.outline),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: _buildNetworkIconPreview(subcategory.iconUrl!),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-
-                      // New icon selection
-                      if (selectedFileBytes != null) ...[
-                        Text(
-                          'New Icon:',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Container(
-                          width: 48,
-                          height: 48,
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Theme.of(context).colorScheme.outline),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: _buildIconPreview(selectedFileBytes!, selectedFileExtension!),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-
-                      ElevatedButton.icon(
-                        onPressed: isUploading ? null : () async {
-                          try {
-                            final result = await FilePicker.platform.pickFiles(
-                              type: FileType.custom,
-                              allowedExtensions: ['svg', 'png', 'jpg', 'jpeg'],
-                              allowMultiple: false,
-                            );
-
-                            if (result != null && result.files.isNotEmpty) {
-                              final file = result.files.first;
-                              if (file.bytes != null) {
-                                setState(() {
-                                  selectedFilePath = file.name;
-                                  selectedFileBytes = file.bytes;
-                                  selectedFileExtension = file.extension?.toLowerCase();
-                                  iconChanged = true;
-                                });
-                              }
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error selecting file: $e')),
-                              );
-                            }
-                          }
-                        },
-                        icon: const Icon(Icons.upload_file),
-                        label: Text(selectedFilePath ?? 'Replace Icon File'),
-                      ),
-                    ],
-                  ),
-                ),
+                _buildIconEditSection(context, subcategory.iconUrl, selectedFileBytes, selectedFileExtension, (fileBytes, extension) {
+                  setState(() {
+                    selectedFileBytes = fileBytes;
+                    selectedFileExtension = extension;
+                    iconChanged = true;
+                  });
+                }, isUploading),
               ],
             ),
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
             ElevatedButton(
-              onPressed: isUploading || nameController.text.trim().isEmpty || selectedCategory == null
+              onPressed: isUploading || nameController.text.isEmpty || selectedCategory == null
                   ? null
                   : () async {
-                      setState(() {
-                        isUploading = true;
-                      });
+                setState(() => isUploading = true);
+                try {
+                  String? newIconUrl = subcategory.iconUrl;
 
+                  if (iconChanged && selectedFileBytes != null) {
+                    final storageService = StorageService(FirebaseStorage.instance);
+                    final fileName = '${DateTime.now().millisecondsSinceEpoch}';
+                    newIconUrl = await storageService.uploadBytes(
+                      path: 'subcategories/$fileName',
+                      data: selectedFileBytes!,
+                      contentType: _getContentType(selectedFileExtension!),
+                    );
+
+                    if (subcategory.iconUrl.isNotEmpty) {
                       try {
-                        String? newIconUrl = subcategory.iconUrl;
+                        await FirebaseStorage.instance.refFromURL(subcategory.iconUrl).delete();
+                      } catch (e) {}
+                    }
+                  }
 
-                        // Upload new icon if changed
-                        if (iconChanged && selectedFileBytes != null) {
-                          final storageService = StorageService(FirebaseStorage.instance);
-                          final fileName = '${DateTime.now().millisecondsSinceEpoch}_$selectedFilePath';
-                          newIconUrl = await storageService.uploadBytes(
-                            path: 'subcategories/$fileName',
-                            data: selectedFileBytes!,
-                            contentType: _getContentType(selectedFileExtension!),
-                          );
+                  final updatedSubcategory = subcategory.copyWith(
+                    title: nameController.text.trim(),
+                    categoryId: selectedCategory!.id,
+                    iconUrl: newIconUrl,
+                  );
 
-                          // Delete old icon from storage
-                          if (subcategory.iconUrl != null) {
-                            try {
-                              await FirebaseStorage.instance.refFromURL(subcategory.iconUrl!).delete();
-                            } catch (e) {
-                              // Ignore errors when deleting old file
-                            }
-                          }
-                        }
-
-                        // Update subcategory
-                        final updatedSubcategory = subcategory.copyWith(
-                          title: nameController.text.trim(),
-                          categoryId: selectedCategory!.id,
-                          iconUrl: newIconUrl,
-                        );
-
-
-                        // Save to Firestore
-                        await ref.read(subcategoriesControllerProvider.notifier).updateSubcategory(updatedSubcategory);
-
-                        if (context.mounted) {
-                          Navigator.of(context).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Subcategory updated successfully')),
-                          );
-                        }
-                      } catch (e) {
-                        setState(() {
-                          isUploading = false;
-                        });
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Error updating subcategory: $e')),
-                          );
-                        }
-                      }
-                    },
+                  await ref.read(subcategoriesControllerProvider.notifier).updateSubcategory(updatedSubcategory);
+                  if (context.mounted) Navigator.pop(context);
+                } catch (e) {
+                  setState(() => isUploading = false);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                  }
+                }
+              },
               child: isUploading
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Text('Update'),
             ),
           ],
@@ -596,20 +295,12 @@ class SubcategoriesPage extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Subcategory'),
-        content: Text(
-          'Are you sure you want to delete "${subcategory.title}"? This action cannot be undone.',
-        ),
+        content: Text('Delete "${subcategory.title}"?'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             child: const Text('Delete'),
           ),
         ],
@@ -618,74 +309,159 @@ class SubcategoriesPage extends ConsumerWidget {
 
     if (confirmed == true) {
       try {
-        // Delete icon from storage
-        if (subcategory.iconUrl != null) {
+        if (subcategory.iconUrl.isNotEmpty) {
           try {
-            await FirebaseStorage.instance.refFromURL(subcategory.iconUrl!).delete();
-          } catch (e) {
-            // Ignore errors when deleting file
-          }
+            await FirebaseStorage.instance.refFromURL(subcategory.iconUrl).delete();
+          } catch (e) {}
         }
-
-        // Delete from Firestore
         await ref.read(subcategoriesControllerProvider.notifier).deleteSubcategory(subcategory.id);
-
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Subcategory deleted successfully')),
-          );
-        }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error deleting subcategory: $e')),
-          );
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
         }
       }
     }
   }
 
-  String _getContentType(String extension) {
-    switch (extension.toLowerCase()) {
-      case 'svg':
-        return 'image/svg+xml';
-      case 'png':
-        return 'image/png';
-      case 'jpg':
-      case 'jpeg':
-        return 'image/jpeg';
-      default:
-        return 'application/octet-stream';
-    }
+  Widget _buildIconUploadSection(BuildContext context, Uint8List? fileBytes, String? extension, Function(Uint8List, String) onFileSelected, bool isUploading) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          const Text('Icon (SVG/PNG/JPG)'),
+          const SizedBox(height: 12),
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: Colors.grey[100],
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.grey),
+            ),
+            child: fileBytes != null
+                ? _buildIconPreview(fileBytes, extension!)
+                : const Icon(Icons.upload, size: 32),
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            onPressed: isUploading ? null : () async {
+              final result = await FilePicker.platform.pickFiles(
+                type: FileType.custom,
+                allowedExtensions: ['svg', 'png', 'jpg', 'jpeg'],
+              );
+              if (result != null && result.files.isNotEmpty) {
+                final file = result.files.first;
+                if (file.bytes != null) {
+                  onFileSelected(file.bytes!, file.extension?.toLowerCase() ?? 'png');
+                }
+              }
+            },
+            icon: const Icon(Icons.upload_file),
+            label: const Text('Select Icon'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIconEditSection(BuildContext context, String? currentIconUrl, Uint8List? newFileBytes, String? extension, Function(Uint8List, String) onFileSelected, bool isUploading) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          const Text('Icon (SVG/PNG/JPG)'),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              Column(
+                children: [
+                  const Text('Current', style: TextStyle(fontSize: 12)),
+                  const SizedBox(height: 4),
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: currentIconUrl != null
+                        ? _buildNetworkIconPreview(currentIconUrl)
+                        : const Icon(Icons.image),
+                  ),
+                ],
+              ),
+              Column(
+                children: [
+                  const Text('New', style: TextStyle(fontSize: 12)),
+                  const SizedBox(height: 4),
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: newFileBytes != null
+                        ? _buildIconPreview(newFileBytes, extension!)
+                        : const Icon(Icons.upload, size: 24),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            onPressed: isUploading ? null : () async {
+              final result = await FilePicker.platform.pickFiles(
+                type: FileType.custom,
+                allowedExtensions: ['svg', 'png', 'jpg', 'jpeg'],
+              );
+              if (result != null && result.files.isNotEmpty) {
+                final file = result.files.first;
+                if (file.bytes != null) {
+                  onFileSelected(file.bytes!, file.extension?.toLowerCase() ?? 'png');
+                }
+              }
+            },
+            icon: const Icon(Icons.upload_file),
+            label: const Text('Replace Icon'),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildIconPreview(Uint8List bytes, String extension) {
     if (extension == 'svg') {
-      return SvgPicture.memory(
-        bytes,
-        fit: BoxFit.contain,
-      );
+      return SvgPicture.memory(bytes, fit: BoxFit.contain);
     } else {
-      return Image.memory(
-        bytes,
-        fit: BoxFit.contain,
-      );
+      return Image.memory(bytes, fit: BoxFit.contain);
     }
   }
 
   Widget _buildNetworkIconPreview(String url) {
     if (url.toLowerCase().endsWith('.svg')) {
-      return SvgPicture.network(
-        url,
-        fit: BoxFit.contain,
-        placeholderBuilder: (context) => const Icon(Icons.image),
-      );
+      return SvgPicture.network(url, fit: BoxFit.contain);
     } else {
-      return Image.network(
-        url,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => const Icon(Icons.image),
-      );
+      return Image.network(url, fit: BoxFit.contain);
+    }
+  }
+
+  String _getContentType(String extension) {
+    switch (extension) {
+      case 'svg': return 'image/svg+xml';
+      case 'png': return 'image/png';
+      case 'jpg': case 'jpeg': return 'image/jpeg';
+      default: return 'application/octet-stream';
     }
   }
 }
@@ -706,111 +482,54 @@ class _SubcategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      elevation: 2,color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Icon and Actions Row
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Icon
-                  Center(
-                    child: Container(
-                      width: 80,
-                      height: 80,
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      // color: Colors.blue[50],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
+                      child: SvgPicture.network(
+                        subcategory.iconUrl,
+                        fit: BoxFit.contain,
+                        placeholderBuilder: (context) => const Icon(Icons.category, size: 30),
                       ),
-                      child: subcategory.iconUrl != null
-                          ? _buildIconPreview(subcategory.iconUrl!)
-                          : Icon(
-                              Icons.subdirectory_arrow_right,
-                              color: Theme.of(context).colorScheme.primary,
-                              size: 32,
-                            ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Name
+                  const SizedBox(height: 12),
                   Text(
                     subcategory.title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
-
-                  // Parent Category
-                  categoriesState.when(
-                    loading: () => const Text('Loading...', style: TextStyle(fontSize: 12)),
-                    error: (_, __) => const Text('Error loading category', style: TextStyle(fontSize: 12)),
-                    data: (categories) {
-                      final parentCategory = categories.firstWhere(
-                        (cat) => cat.id == subcategory.categoryId,
-                        orElse: () => Category(superCategoryId: '',id: '', title: 'Unknown Category', iconUrl: null, superCategoryName: ''),
-                      );
-                      return Text(
-                        'Parent: ${parentCategory.title}',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      );
-                    },
-                  ),
-
-                  // Description
-                  // if (subcategory.description != null && subcategory.description!.isNotEmpty) ...[
-                  //   const SizedBox(height: 4),
-                  //   Text(
-                  //     subcategory.description!,
-                  //     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  //       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                  //     ),
-                  //     maxLines: 2,
-                  //     overflow: TextOverflow.ellipsis,
-                  //   ),
-                  // ],
-
+                  _buildParentCategory(),
                 ],
               ),
             ),
           ),
-
-          // Actions
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(12),
-                bottomRight: Radius.circular(12),
-              ),
-            ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 Expanded(
                   child: TextButton.icon(
                     onPressed: onEdit,
                     icon: const Icon(Icons.edit, size: 16),
                     label: const Text('Edit'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.primary,
-                    ),
                   ),
                 ),
                 Expanded(
@@ -818,9 +537,7 @@ class _SubcategoryCard extends StatelessWidget {
                     onPressed: onDelete,
                     icon: const Icon(Icons.delete, size: 16),
                     label: const Text('Delete'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.error,
-                    ),
+                    style: TextButton.styleFrom(foregroundColor: Colors.red),
                   ),
                 ),
               ],
@@ -831,25 +548,27 @@ class _SubcategoryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildIconPreview(String url) {
-    if (url.toLowerCase().endsWith('.svg')) {
-      return SvgPicture.network(
-        url,
-        fit: BoxFit.contain,
-        placeholderBuilder: (context) => Icon(
-          Icons.subdirectory_arrow_right,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-      );
-    } else {
-      return Image.network(
-        url,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => Icon(
-          Icons.subdirectory_arrow_right,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-      );
-    }
+  Widget _buildParentCategory() {
+    return categoriesState.when(
+      loading: () => const Text('Loading...', style: TextStyle(fontSize: 12, color: Colors.grey)),
+      error: (_, __) => const Text('Unknown', style: TextStyle(fontSize: 12, color: Colors.grey)),
+      data: (categories) {
+        final parent = categories.firstWhere(
+              (cat) => cat.id == subcategory.categoryId,
+          orElse: () => Category(
+            id: 'unknown', title: 'Unknown', iconUrl: null, superCategoryId: '', superCategoryName: '',
+          ),
+        );
+        return Text(
+          'Parent: ${parent.title}',
+          style: const TextStyle(fontSize: 12, color: Colors.grey),
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        );
+      },
+    );
   }
 }
+
+

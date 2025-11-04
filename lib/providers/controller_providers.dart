@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../controllers/super_category_controller.dart';
 import '../models/admin_models.dart';
@@ -13,7 +14,7 @@ import 'repository_providers.dart';
 
 final superCategoriesControllerProvider =
 StateNotifierProvider<SupercategoriesController, AsyncValue<List<SuperCategory>>>((ref) {
-  return SupercategoriesController(ref.read(supercategoriesRepositoryProvider));
+  return SupercategoriesController(ref.read(superCategoriesRepositoryProvider));
 });
 
 final categoriesControllerProvider = StateNotifierProvider<CategoriesController, AsyncValue<List<Category>>>((ref) {
@@ -27,6 +28,17 @@ final subcategoriesControllerProvider = StateNotifierProvider<SubcategoriesContr
 final providersControllerProvider = StateNotifierProvider<ProvidersController, AsyncValue<List<ServiceProvider>>>((ref) {
   return ProvidersController(ref.read(providersRepositoryProvider));
 });
+
+
+final pendingProvidersControllerProvider = StateNotifierProvider<ProvidersController, AsyncValue<List<ServiceProvider>>>((ref) {
+  final controller = ProvidersController(ref.read(providersRepositoryProvider));
+  // Set filter to pending status immediately
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    controller.setFilter('pending'); // or 'false' depending on your data
+  });
+  return controller;
+});
+
 
 final bannersControllerProvider = StateNotifierProvider<BannersController, AsyncValue<List<BannerItem>>>((ref) {
   return BannersController(ref.read(bannersRepositoryProvider));

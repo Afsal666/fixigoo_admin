@@ -9,7 +9,7 @@ class ProvidersController extends StateNotifier<AsyncValue<List<ServiceProvider>
   }
 
   final ProvidersRepository _repository;
-  String? _currentStatus; // "pending", "verified", "blocked", or null (all)
+  String? _currentStatus;
   String? _currentSearch;
   DocumentSnapshot? _lastDoc;
   bool _hasMore = true;

@@ -16,7 +16,7 @@ final firestoreServiceProvider = Provider<FirestoreService>((ref) {
 
 // Repository providers
 
-final supercategoriesRepositoryProvider = Provider<SuperCategoriesRepository>((ref) {
+final superCategoriesRepositoryProvider = Provider<SuperCategoriesRepository>((ref) {
   return SuperCategoriesRepository(ref.read(firestoreServiceProvider));
 });
 

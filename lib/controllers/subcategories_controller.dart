@@ -1,3 +1,4 @@
+// controllers/subcategories_controller.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/admin_models.dart';
 import '../repositories/subcategories_repository.dart';
@@ -9,10 +10,13 @@ class SubcategoriesController extends StateNotifier<AsyncValue<List<Subcategory>
 
   final SubcategoriesRepository _repository;
 
-  Future<void> loadSubcategories({String? categoryId}) async {
+  Future<void> loadSubcategories({String? categoryId, bool forceRefresh = false}) async {
     state = const AsyncValue.loading();
     try {
-      final subcategories = await _repository.getSubcategories(categoryId: categoryId);
+      final subcategories = await _repository.getSubcategories(
+          categoryId: categoryId,
+          forceRefresh: forceRefresh
+      );
       state = AsyncValue.data(subcategories);
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
@@ -27,6 +31,7 @@ class SubcategoriesController extends StateNotifier<AsyncValue<List<Subcategory>
       });
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
+      rethrow;
     }
   }
 
@@ -34,11 +39,12 @@ class SubcategoriesController extends StateNotifier<AsyncValue<List<Subcategory>
     try {
       await _repository.updateSubcategory(subcategory);
       state.whenData((subcategories) {
-        final updatedSubcategories = subcategories.map((s) => s.id == subcategory.id ? subcategory : s).toList();
-        state = AsyncValue.data(updatedSubcategories);
+        final updated = subcategories.map((s) => s.id == subcategory.id ? subcategory : s).toList();
+        state = AsyncValue.data(updated);
       });
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
+      rethrow;
     }
   }
 
@@ -46,20 +52,12 @@ class SubcategoriesController extends StateNotifier<AsyncValue<List<Subcategory>
     try {
       await _repository.deleteSubcategory(id);
       state.whenData((subcategories) {
-        final filteredSubcategories = subcategories.where((s) => s.id != id).toList();
-        state = AsyncValue.data(filteredSubcategories);
+        final filtered = subcategories.where((s) => s.id != id).toList();
+        state = AsyncValue.data(filtered);
       });
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
-    }
-  }
-
-  Future<Subcategory?> getSubcategoryById(String id) async {
-    try {
-      return await _repository.getSubcategoryById(id);
-    } catch (error, stackTrace) {
-      state = AsyncValue.error(error, stackTrace);
-      return null;
+      rethrow;
     }
   }
 }

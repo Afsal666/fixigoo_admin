@@ -1,3 +1,4 @@
+// controllers/categories_controller.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/admin_models.dart';
 import '../repositories/categories_repository.dart';
@@ -9,10 +10,13 @@ class CategoriesController extends StateNotifier<AsyncValue<List<Category>>> {
 
   final CategoriesRepository _repository;
 
-  Future<void> loadCategories({String? superCategoryId}) async {
+  Future<void> loadCategories({String? superCategoryId, bool forceRefresh = false}) async {
     state = const AsyncValue.loading();
     try {
-      final categories = await _repository.getCategories(superCategoryId: superCategoryId);
+      final categories = await _repository.getCategories(
+          superCategoryId: superCategoryId,
+          forceRefresh: forceRefresh
+      );
       state = AsyncValue.data(categories);
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
@@ -27,6 +31,7 @@ class CategoriesController extends StateNotifier<AsyncValue<List<Category>>> {
       });
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
+      rethrow;
     }
   }
 
@@ -34,11 +39,12 @@ class CategoriesController extends StateNotifier<AsyncValue<List<Category>>> {
     try {
       await _repository.updateCategory(category);
       state.whenData((categories) {
-        final updatedCategories = categories.map((c) => c.id == category.id ? category : c).toList();
-        state = AsyncValue.data(updatedCategories);
+        final updated = categories.map((c) => c.id == category.id ? category : c).toList();
+        state = AsyncValue.data(updated);
       });
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
+      rethrow;
     }
   }
 
@@ -46,11 +52,12 @@ class CategoriesController extends StateNotifier<AsyncValue<List<Category>>> {
     try {
       await _repository.deleteCategory(id);
       state.whenData((categories) {
-        final filteredCategories = categories.where((c) => c.id != id).toList();
-        state = AsyncValue.data(filteredCategories);
+        final filtered = categories.where((c) => c.id != id).toList();
+        state = AsyncValue.data(filtered);
       });
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
+      rethrow;
     }
   }
 

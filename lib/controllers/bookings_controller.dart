@@ -1,3 +1,4 @@
+// controllers/bookings_controller.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/admin_models.dart';
 import '../repositories/bookings_repository.dart';
@@ -8,8 +9,53 @@ class BookingsController extends StateNotifier<AsyncValue<List<Booking>>> {
   }
 
   final BookingsRepository _repository;
+  String? _currentStatus;
+  String? _currentPaymentStatus;
+  DateTime? _currentStartDate;
+  DateTime? _currentEndDate;
 
-  /// ✅ Create booking (preferred way)
+  Future<void> loadBookings({
+    String? userId,
+    String? providerId,
+    String? status,
+    String? paymentStatus,
+    DateTime? startDate,
+    DateTime? endDate,
+    bool forceRefresh = false,
+  }) async {
+    // Update current filters
+    _currentStatus = status;
+    _currentPaymentStatus = paymentStatus;
+    _currentStartDate = startDate;
+    _currentEndDate = endDate;
+
+    state = const AsyncValue.loading();
+    try {
+      final bookings = await _repository.getBookings(
+        userId: userId,
+        providerId: providerId,
+        status: status,
+        paymentStatus: paymentStatus,
+        startDate: startDate,
+        endDate: endDate,
+        forceRefresh: forceRefresh,
+      );
+      state = AsyncValue.data(bookings);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> refreshBookings() async {
+    await loadBookings(
+      status: _currentStatus,
+      paymentStatus: _currentPaymentStatus,
+      startDate: _currentStartDate,
+      endDate: _currentEndDate,
+      forceRefresh: true,
+    );
+  }
+
   Future<void> createBooking({
     required String userId,
     required String providerId,
@@ -30,39 +76,13 @@ class BookingsController extends StateNotifier<AsyncValue<List<Booking>>> {
         amount: amount,
       );
 
-      // append to state without clearing old data
       state = state.whenData((bookings) => [...bookings, newBooking]);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 
-  /// Get all bookings
-  Future<void> loadBookings({
-    String? userId,
-    String? providerId,
-    String? status,
-    String? paymentStatus,
-    DateTime? startDate,
-    DateTime? endDate,
-  }) async {
-    state = const AsyncValue.loading();
-    try {
-      final bookings = await _repository.getBookings(
-        userId: userId,
-        providerId: providerId,
-        status: status,
-        paymentStatus: paymentStatus,
-        startDate: startDate,
-        endDate: endDate,
-      );
-      state = AsyncValue.data(bookings);
-    } catch (error, stackTrace) {
-      state = AsyncValue.error(error, stackTrace);
-    }
-  }
-
-  /// Update booking
   Future<void> updateBooking(Booking booking) async {
     try {
       await _repository.updateBooking(booking);
@@ -72,20 +92,20 @@ class BookingsController extends StateNotifier<AsyncValue<List<Booking>>> {
       });
     } catch (e, st) {
       state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 
-  /// Delete booking
   Future<void> deleteBooking(String id) async {
     try {
       await _repository.deleteBooking(id);
       state = state.whenData((bookings) => bookings.where((b) => b.id != id).toList());
     } catch (e, st) {
       state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 
-  /// Get booking by ID
   Future<Booking?> getBookingById(String id) async {
     try {
       return await _repository.getBookingById(id);
